@@ -82,6 +82,29 @@
     width: 30px; height: 30px; border-radius: 50%; border: none;
     background: var(--primary); color: #fff; font-weight: bold; font-size: 1.1rem; cursor: pointer;
   }
+  .cook-with-box {
+    margin-top: 10px;
+    background: #FFF5F2;
+    border: 1px solid #FED7CC;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+  }
+  .cook-with-roles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .role-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+  .role-card strong { display: block; color: var(--primary); margin-bottom: 2px; }
 
   .chip-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .chip {
@@ -236,7 +259,10 @@
   .ing-tag.in-fridge { background: #D1FAE5; color: #065F46; font-weight: 600; }
   .batch-toggle { display: flex; align-items: center; justify-content: space-between; background: #F9FAFB; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 14px; font-size: 0.84rem; }
   .swipe-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .btn-pass { background: #FEE2E2; color: #B91C1C; border: none; padding: 14px; border-radius: 14px; font-weight: 800; font-size: 1rem; cursor: pointer; }
+  .nav-swipe-group { display: flex; gap: 6px; }
+  .btn-prev { background: #F3F4F6; color: #374151; border: 1px solid var(--border); padding: 14px 12px; border-radius: 14px; font-weight: 800; font-size: 1rem; cursor: pointer; flex: 0 0 auto; min-width: 48px; }
+  .btn-prev:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-pass { background: #FEE2E2; color: #B91C1C; border: none; padding: 14px 10px; border-radius: 14px; font-weight: 800; font-size: 1rem; cursor: pointer; flex: 1; }
   .btn-like { background: #D1FAE5; color: #065F46; border: none; padding: 14px; border-radius: 14px; font-weight: 800; font-size: 1rem; cursor: pointer; }
 
   .summary-bar { display: flex; justify-content: space-between; background: #1F2937; color: #fff; padding: 12px 14px; border-radius: 12px; margin-bottom: 12px; font-size: 0.88rem; gap: 8px; }
@@ -316,6 +342,18 @@
           <button class="counter-btn" type="button" onclick="changeGroupCount(1)">+</button>
         </div>
       </div>
+      <div class="cook-with-box" id="cookWithBox">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong>👩‍👧 Je cuisine avec…</strong>
+          <select id="cookTogetherMode" onchange="setCookTogetherMode(this.value)" style="width:auto; padding:5px 8px; font-size:0.8rem;">
+            <option value="solo">En solo</option>
+            <option value="duo">En duo (2 adultes)</option>
+            <option value="parent_child">Parent + Enfant</option>
+            <option value="team">À plusieurs (relais)</option>
+          </select>
+        </div>
+        <div id="cookTogetherRoles" class="cook-with-roles" style="display:none;"></div>
+      </div>
     </div>
 
     <div class="card">
@@ -330,15 +368,15 @@
 
     <div class="card">
       <h2>3. Mes préférences alimentaires</h2>
-      <p class="sub">Clique <strong>1 fois</strong> pour « Pas trop fan » ou <strong>2 fois</strong> pour « Je déteste ».</p>
+      <p class="sub">Clique <strong>1 fois</strong> pour « Pas trop fan (de temps en temps) » ou <strong>2 fois</strong> pour « Je déteste (jamais) ».</p>
       <div class="legend-row">
         <span><span class="legend-dot" style="background:#E5E7EB;"></span>Normal</span>
-        <span><span class="legend-dot" style="background:#F59E0B;"></span>Pas fan</span>
-        <span><span class="legend-dot" style="background:#EF4444;"></span>Je déteste</span>
+        <span><span class="legend-dot" style="background:#F59E0B;"></span>Pas fan (rarement)</span>
+        <span><span class="legend-dot" style="background:#EF4444;"></span>Je déteste (masqué)</span>
       </div>
       <div class="chip-group" id="prefChips"></div>
       <div class="input-row">
-        <input type="text" id="prefInput" placeholder="Autre aliment..." onkeypress="if(event.key==='Enter') addCustomPref()">
+        <input type="text" id="prefInput" placeholder="Autre aliment (ex: brocoli, poireau)..." onkeypress="if(event.key==='Enter') addCustomPref()">
         <button class="btn btn-outline" type="button" onclick="addCustomPref()">Ajouter</button>
       </div>
     </div>
@@ -593,6 +631,13 @@ const DEFAULT_RECIPES = [
   { id: 61, course: "plat", title: "Soupe froide de melon & menthe", time: 10, price: 1.4, emoji: "🍈", color: "#F97316", image: "https://images.unsplash.com/photo-1519996529931-28324d5a630e?auto=format&fit=crop&w=800&q=80", tags: ["végétarien", "soupe froide"], allergens: [], ingredients: ["melon", "menthe", "citron", "huile d'olive"] },
   { id: 62, course: "plat", title: "Soupe chaude de lentilles & carottes", time: 30, price: 1.1, emoji: "🍲", color: "#B45309", image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80", tags: ["végétarien", "soupe chaude"], allergens: [], ingredients: ["lentilles", "carotte", "oignon", "ail", "bouillon de légumes", "cumin"] },
   { id: 63, course: "plat", title: "Bouillon de nouilles, œuf mollet & légumes", time: 15, price: 1.3, emoji: "🍜", color: "#0F766E", image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=800&q=80", tags: ["végétarien", "soupe chaude"], allergens: ["gluten", "œufs"], ingredients: ["nouilles", "œufs", "carotte", "oignon nouveau", "bouillon de légumes", "sauce soja"] },
+  { id: 64, course: "plat", title: "Endives au jambon gratinées", time: 35, price: 2.1, emoji: "🧀", color: "#D97706", image: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80", tags: ["viande", "porc", "fromage"], allergens: ["gluten", "lactose"], ingredients: ["endives", "jambon", "beurre", "farine", "lait", "fromage râpé"] },
+  { id: 65, course: "plat", title: "Coquillettes jambon, crème & emmental", time: 15, price: 1.6, emoji: "🍝", color: "#EA580C", image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80", tags: ["viande", "porc", "fromage"], allergens: ["gluten", "lactose"], ingredients: ["pâtes", "jambon", "crème fraîche", "fromage râpé"] },
+  { id: 66, course: "plat", title: "Roulés de jambon au fromage frais & ciboulette", time: 10, price: 1.8, emoji: "🌯", color: "#DB2777", image: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80", tags: ["viande", "porc", "fromage"], allergens: ["lactose"], ingredients: ["jambon", "fromage frais", "ciboulette", "salade"] },
+  { id: 67, course: "plat", title: "Colin pané maison & purée de pommes de terre", time: 25, price: 2.7, emoji: "🐟", color: "#0284C7", image: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=80", tags: ["poisson"], allergens: ["poisson", "gluten", "œufs", "lactose"], ingredients: ["dos de cabillaud", "pommes de terre", "chapelure", "œufs", "beurre", "citron"] },
+  { id: 68, course: "plat", title: "Rillettes de maquereau express & pain grillé", time: 10, price: 1.7, emoji: "🐠", color: "#0F766E", image: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=80", tags: ["poisson"], allergens: ["poisson", "lactose", "gluten"], ingredients: ["thon en boîte", "fromage frais", "citron", "pain", "ciboulette"] },
+  { id: 69, course: "plat", title: "Boulettes de bœuf sauce tomate & riz", time: 30, price: 2.6, emoji: "🍖", color: "#B91C1C", image: "https://images.unsplash.com/photo-1598511757337-fe2cafc31ba0?auto=format&fit=crop&w=800&q=80", tags: ["viande"], allergens: ["gluten", "œufs"], ingredients: ["bœuf haché", "tomates concassées", "riz", "oignon", "ail", "chapelure"] },
+  { id: 70, course: "plat", title: "Émincés de dinde moutarde & crème", time: 20, price: 2.5, emoji: "🍗", color: "#CA8A04", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=80", tags: ["viande"], allergens: ["lactose"], ingredients: ["blanc de poulet", "moutarde", "crème fraîche", "champignons", "riz"] },
   { id: 101, course: "dessert", title: "Mousse au chocolat express", time: 10, price: 1.1, emoji: "🍫", color: "#581C87", image: "https://images.unsplash.com/photo-1541783245831-57d6fb0926d3?auto=format&fit=crop&w=800&q=80", tags: ["sucré"], allergens: ["œufs"], ingredients: ["chocolat noir", "œufs"] },
   { id: 102, course: "dessert", title: "Crumble express aux pommes", time: 25, price: 1.0, emoji: "🍏", color: "#D97706", image: "https://images.unsplash.com/photo-1562007908-17c67e878c88?auto=format&fit=crop&w=800&q=80", tags: ["sucré"], allergens: ["gluten", "lactose"], ingredients: ["pommes", "farine", "beurre", "sucre", "cannelle"] },
   { id: 103, course: "dessert", title: "Pain perdu doré à la poêle", time: 10, price: 0.7, emoji: "🍞", color: "#B45309", image: "https://images.unsplash.com/photo-1484723091739-30a097e8f929?auto=format&fit=crop&w=800&q=80", tags: ["sucré"], allergens: ["gluten", "œufs", "lactose"], ingredients: ["pain rassis", "lait", "œufs", "sucre", "beurre"] },
@@ -624,6 +669,7 @@ let state = {
   loyaltyOpen: false,
   loyaltyCard: "",
   loyaltyDiscount: 0,
+  cookTogetherMode: "solo",
   ownedIngredients: {},
   manualIngs: [],
   generatedPlan: []
@@ -778,8 +824,43 @@ function updateBudgetUI() {
 function updateHeaderBadge() {
   const n = getPeopleCount();
   const label = state.mode === "solo" ? "Solo" : (state.mode === "duo" ? "Duo" : "Coloc");
-  document.getElementById("headerModeBadge").textContent = `${label} · ${n} pers.`;
+  const extra = state.cookTogetherMode === "parent_child" ? " · Parent+Enfant" : (state.cookTogetherMode === "duo" ? " · Duo" : "");
+  document.getElementById("headerModeBadge").textContent = `${label} · ${n} pers.${extra}`;
   document.getElementById("shopBadge").textContent = state.selectedMeals.length;
+}
+function setCookTogetherMode(mode) {
+  state.cookTogetherMode = mode;
+  renderCookTogetherUI();
+  updateHeaderBadge();
+  saveState();
+}
+function renderCookTogetherUI() {
+  const sel = document.getElementById("cookTogetherMode");
+  const roles = document.getElementById("cookTogetherRoles");
+  if (sel) sel.value = state.cookTogetherMode || "solo";
+  if (!roles) return;
+  if (state.cookTogetherMode === "parent_child") {
+    roles.style.display = "grid";
+    roles.innerHTML = `
+      <div class="role-card"><strong>🧑 Parent</strong>Plaque de cuisson, four, couteaux, égouttage et assaisonnement.</div>
+      <div class="role-card"><strong>🧒 Enfant</strong>Rincer les légumes, casser les œufs, mélanger, dresser et poser la table.</div>
+    `;
+  } else if (state.cookTogetherMode === "duo") {
+    roles.style.display = "grid";
+    roles.innerHTML = `
+      <div class="role-card"><strong>👤 Personne 1</strong>Préparation (éplucher, couper, mesurer les doses).</div>
+      <div class="role-card"><strong>👤 Personne 2</strong>Cuisson (poêle, sauces, dressage et vaisselle).</div>
+    `;
+  } else if (state.cookTogetherMode === "team") {
+    roles.style.display = "grid";
+    roles.innerHTML = `
+      <div class="role-card"><strong>⚡ Atelier</strong>Ingrédients, accompagnements (riz/pâtes) et sauces.</div>
+      <div class="role-card"><strong>🍽️ Service</strong>Cuisson finale, portions, boissons et rangement.</div>
+    `;
+  } else {
+    roles.style.display = "none";
+    roles.innerHTML = "";
+  }
 }
 function setMode(m) {
   state.mode = m; state.currentVoter = 1; state.votes = {};
@@ -800,102 +881,98 @@ function setCourseFilter(cf) {
   saveState(); renderSwipe();
 }
 function renderFridgeAndFilters() {
-  const allFridge = Array.from(new Set([...SUGGESTED_FRIDGE, ...state.fridge]));
-  document.getElementById("fridgeChips").innerHTML = allFridge.map(item => {
-    const active = state.fridge.includes(item) ? "active-fridge" : "";
-    return `<div class="chip ${active}" onclick="toggleFridge('${escapeAttr(item)}')">${active ? "✓ " : "+ "}${item}</div>`;
-  }).join("");
-  const allPrefs = Array.from(new Set([...COMMON_PREFS, ...Object.keys(state.prefs)]));
-  document.getElementById("prefChips").innerHTML = allPrefs.map(item => {
-    const s = state.prefs[item];
-    return `<div class="chip ${s === 'rare' ? 'pref-rare' : (s === 'hate' ? 'pref-hate' : '')}" onclick="cyclePref('${escapeAttr(item)}')">${s === 'rare' ? '⏳ ' : (s === 'hate' ? '✕ ' : '')}${item}</div>`;
-  }).join("");
-  document.getElementById("allergyChips").innerHTML = COMMON_ALLERGIES.map(item => {
-    const active = state.allergies.includes(item) ? "active-allergy" : "";
-    return `<div class="chip ${active}" onclick="toggleAllergy('${escapeAttr(item)}')">${active ? "⚠️ " : ""}${item}</div>`;
-  }).join("");
+  const fridgeBox = document.getElementById("fridgeChips");
+  if (fridgeBox) {
+    const allFridge = Array.from(new Set([...SUGGESTED_FRIDGE, ...state.fridge]));
+    fridgeBox.innerHTML = allFridge.map(item => {
+      const active = state.fridge.includes(item) ? "active-fridge" : "";
+      return `<div class="chip ${active}" onclick="toggleFridge('${escapeAttr(item)}')">${active ? "✓ " : "+ "}${item}</div>`;
+    }).join("");
+  }
+
+  const prefBox = document.getElementById("prefChips");
+  if (prefBox) {
+    const allPrefs = Array.from(new Set([...COMMON_PREFS, ...Object.keys(state.prefs)]));
+    prefBox.innerHTML = allPrefs.map(item => {
+      const s = state.prefs[item];
+      return `<div class="chip ${s === 'rare' ? 'pref-rare' : (s === 'hate' ? 'pref-hate' : '')}" onclick="cyclePref('${escapeAttr(item)}')">${s === 'rare' ? '⏳ ' : (s === 'hate' ? '✕ ' : '')}${item}</div>`;
+    }).join("");
+  }
+
+  const allergyBox = document.getElementById("allergyChips");
+  if (allergyBox) {
+    allergyBox.innerHTML = COMMON_ALLERGIES.map(item => {
+      const active = state.allergies.includes(item) ? "active-allergy" : "";
+      return `<div class="chip ${active}" onclick="toggleAllergy('${escapeAttr(item)}')">${active ? "⚠️ " : ""}${item}</div>`;
+    }).join("");
+  }
 }
+
 function toggleFridge(item) {
-  const i = state.fridge.indexOf(item);
-  if (i >= 0) state.fridge.splice(i, 1); else { state.fridge.push(item); state.ownedIngredients[item.toLowerCase()] = true; }
-  saveState(); renderFridgeAndFilters(); renderShopping();
+  const idx = state.fridge.indexOf(item);
+  if (idx >= 0) state.fridge.splice(idx, 1);
+  else {
+    state.fridge.push(item);
+    state.ownedIngredients[item.toLowerCase()] = true;
+  }
+  saveState();
+  renderFridgeAndFilters();
+  renderShopping();
 }
+
 function addFridgeItem() {
-  const inp = document.getElementById("fridgeInput"); const val = inp.value.trim().toLowerCase();
+  const inp = document.getElementById("fridgeInput");
+  if (!inp) return;
+  const val = inp.value.trim().toLowerCase();
   if (!val) return;
   if (!state.fridge.includes(val)) state.fridge.push(val);
-  state.ownedIngredients[val] = true; inp.value = "";
-  saveState(); renderFridgeAndFilters(); showToast(`"${val}" ajouté au frigo`);
+  state.ownedIngredients[val] = true;
+  inp.value = "";
+  saveState();
+  renderFridgeAndFilters();
+  renderShopping();
+  showToast(`"${val}" ajouté à ton frigo`);
 }
+
 function cyclePref(item) {
-  if (!state.prefs[item]) state.prefs[item] = "rare";
-  else if (state.prefs[item] === "rare") state.prefs[item] = "hate";
-  else delete state.prefs[item];
-  state.swipeIndex = 0; saveState(); renderFridgeAndFilters();
-}
-function addCustomPref() {
-  const inp = document.getElementById("prefInput"); const val = inp.value.trim().toLowerCase();
-  if (!val) return;
-  state.prefs[val] = "rare"; inp.value = "";
-  saveState(); renderFridgeAndFilters();
-}
-function toggleAllergy(item) {
-  const i = state.allergies.indexOf(item);
-  if (i >= 0) state.allergies.splice(i, 1); else state.allergies.push(item);
-  state.swipeIndex = 0; saveState(); renderFridgeAndFilters(); renderBudgetRecipes();
-}
-function renderThumb(r) {
-  return `<div class="meal-thumb-wrap" style="background:linear-gradient(135deg,${r.color},#1F2937);"><span>${r.emoji}</span>${r.image ? `<img class="meal-thumb-img" src="${r.image}" alt="${escapeAttr(r.title)}" loading="lazy" onerror="this.style.display='none'">` : ""}</div>`;
-}
-function getFilteredRecipes() {
-  return state.recipes.filter(r => {
-    if (state.courseFilter !== "all" && r.course !== state.courseFilter) return false;
-    const txt = (r.title + " " + (r.tags || []).join(" ") + " " + r.ingredients.join(" ")).toLowerCase();
-    for (let al of state.allergies) if ((r.allergens || []).includes(al) || txt.includes(al)) return false;
-    for (let [k, v] of Object.entries(state.prefs)) if (v === "hate" && ((r.tags || []).includes(k) || txt.includes(k))) return false;
-    return true;
-  }).map(r => {
-    const matches = r.ingredients.filter(i => state.fridge.includes(i.toLowerCase())).length;
-    return { ...r, fridgeMatches: matches };
-  }).sort((a, b) => b.fridgeMatches - a.fridgeMatches);
-}
-function renderSwipe() {
-  const totalVoters = getPeopleCount();
-  const banner = document.getElementById("voterBanner");
-  banner.style.display = totalVoters > 1 ? "flex" : "none";
-  if (totalVoters > 1) document.getElementById("voterLabel").textContent = `Vote : Personne ${state.currentVoter} / ${totalVoters}`;
-  const list = getFilteredRecipes();
-  const container = document.getElementById("swipeContainer");
-  if (list.length === 0) { container.innerHTML = `<div class="card"><p>Aucune recette trouvée avec ces filtres.</p></div>`; return; }
-  if (state.swipeIndex >= list.length) {
-    container.innerHTML = `<div class="card" style="text-align:center; padding:24px;"><div style="font-size:2.5rem;">🎉</div><h2>Tu as fait le tour !</h2><button class="btn btn-full" type="button" onclick="switchTab('sec-shop')">Voir mes courses</button><button class="btn btn-outline btn-full" type="button" onclick="state.swipeIndex=0; renderSwipe();">Revoir les recettes</button></div>`;
-    return;
+  const cur = state.prefs[item];
+  if (!cur) {
+    state.prefs[item] = "rare";
+    showToast(`"${item}" : proposé rarement`);
+  } else if (cur === "rare") {
+    state.prefs[item] = "hate";
+    showToast(`"${item}" : masqué`);
+  } else {
+    delete state.prefs[item];
+    showToast(`"${item}" : remis en normal`);
   }
-  const r = list[state.swipeIndex];
-  const isFav = state.favorites.includes(r.id);
-  const maxMeal = getEffectiveMaxPerMeal();
-  const isOver = maxMeal !== null && r.price > maxMeal + 0.001;
-  container.innerHTML = `
-    <div class="recipe-card">
-      <div class="recipe-hero" style="background:linear-gradient(135deg,${r.color},#1F2937);">
-        <div class="recipe-emoji">${r.emoji}</div>
-        ${r.image ? `<img class="recipe-hero-img" src="${r.image}" alt="${escapeAttr(r.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='none';"><div class="recipe-hero-overlay"></div>` : ""}
-        <div class="recipe-meta-top"><span class="pill">⏱️ ${r.time} min</span><span class="pill">💶 ~${r.price.toFixed(2)} €/pers.</span></div>
-        <span class="course-tag-hero">${r.course === "dessert" ? "🍰 Dessert" : "🥘 Plat"}</span>
-        <button class="fav-btn ${isFav ? "is-fav" : ""}" type="button" onclick="toggleFavorite(${r.id})" title="${isFav ? "Retirer des favoris" : "Ajouter aux favoris"}">${isFav ? "❤️" : "🤍"}</button>
-      </div>
-      <div class="recipe-body">
-        <div class="recipe-title">${r.title} ${isOver ? `<span class="overbudget-pill">Hors budget</span>` : ""}</div>
-        <div class="badge-row">${r.fridgeMatches > 0 ? `<span class="fridge-match">🧊 ${r.fridgeMatches} ingr. chez toi</span>` : ""}</div>
-        <div class="ing-list">${r.ingredients.map(i => `<span class="ing-tag ${state.fridge.includes(i.toLowerCase()) ? 'in-fridge' : ''}">${i}</span>`).join("")}</div>
-        ${r.course === "plat" ? `<div class="batch-toggle"><span>🍱 Batch Cooking (doubler)</span><input type="checkbox" ${tempBatch ? "checked" : ""} onchange="tempBatch=this.checked" style="width:18px;height:18px;"></div>` : ""}
-        <div class="swipe-actions">
-          <button class="btn-pass" type="button" onclick="handleSwipe(false)">Suivant →</button>
-          <button class="btn-like" type="button" onclick="handleSwipe(true)">${isFav ? "❤️ Enregistrée" : "♥ J'aime"}</button>
-        </div>
-      </div>
-    </div>`;
+  state.swipeIndex = 0;
+  saveState();
+  renderFridgeAndFilters();
 }
+
+function addCustomPref() {
+  const inp = document.getElementById("prefInput");
+  if (!inp) return;
+  const val = inp.value.trim().toLowerCase();
+  if (!val) return;
+  state.prefs[val] = "rare";
+  inp.value = "";
+  state.swipeIndex = 0;
+  saveState();
+  renderFridgeAndFilters();
+  showToast(`"${val}" réglé sur : rarement`);
+}
+
+function toggleAllergy(item) {
+  const idx = state.allergies.indexOf(item);
+  if (idx >= 0) state.allergies.splice(idx, 1);
+  else state.allergies.push(item);
+  state.swipeIndex = 0;
+  saveState();
+  renderFridgeAndFilters();
+}
+
 function handleSwipe(liked) {
   const list = getFilteredRecipes(); const r = list[state.swipeIndex]; const n = getPeopleCount();
   if (liked && r) {
@@ -1158,9 +1235,132 @@ function switchTab(id) {
   if (id === "sec-shop") renderShopping();
 }
 
+function getFilteredRecipes() {
+  const mapped = state.recipes.filter(r => {
+    if (state.courseFilter !== "all" && r.course !== state.courseFilter) return false;
+    const txt = (r.title + " " + (r.tags || []).join(" ") + " " + r.ingredients.join(" ")).toLowerCase();
+    for (let al of state.allergies) {
+      if ((r.allergens || []).includes(al) || txt.includes(al)) return false;
+    }
+    for (let [key, val] of Object.entries(state.prefs || {})) {
+      if (val === "hate" && ((r.tags || []).includes(key) || txt.includes(key))) return false;
+    }
+    return true;
+  }).map(r => {
+    const txt = (r.title + " " + (r.tags || []).join(" ") + " " + r.ingredients.join(" ")).toLowerCase();
+    let isRare = false;
+    let rareReason = "";
+    for (let [key, val] of Object.entries(state.prefs || {})) {
+      if (val === "rare" && ((r.tags || []).includes(key) || txt.includes(key))) {
+        isRare = true;
+        rareReason = key;
+        break;
+      }
+    }
+    const fridgeMatches = r.ingredients.filter(i => state.fridge.includes(i.toLowerCase())).length;
+    return { ...r, isRare, rareReason, fridgeMatches };
+  });
+
+  return mapped.sort((a, b) => {
+    if (a.isRare !== b.isRare) return a.isRare ? 1 : -1;
+    return b.fridgeMatches - a.fridgeMatches;
+  });
+}
+
+function renderThumb(r) {
+  const bg = `background: linear-gradient(135deg, ${r.color || "#FF6B4A"}, #1F2937);`;
+  if (r.image) {
+    return `<div class="meal-thumb-wrap" style="${bg}"><span>${r.emoji || "🍽️"}</span><img class="meal-thumb-img" src="${escapeAttr(r.image)}" alt="${escapeAttr(r.title)}" loading="lazy" onerror="this.style.display='none'"></div>`;
+  }
+  return `<div class="meal-thumb-wrap" style="${bg}"><span>${r.emoji || "🍽️"}</span></div>`;
+}
+
+function renderSwipe() {
+  const container = document.getElementById("swipeContainer");
+  if (!container) return;
+
+  const totalVoters = getPeopleCount();
+  const banner = document.getElementById("voterBanner");
+  if (banner) {
+    if (totalVoters > 1) {
+      banner.style.display = "flex";
+      const lbl = document.getElementById("voterLabel");
+      if (lbl) lbl.textContent = `Tour de : Personne ${state.currentVoter} / ${totalVoters}`;
+    } else {
+      banner.style.display = "none";
+    }
+  }
+
+  const list = getFilteredRecipes();
+  if (list.length === 0) {
+    container.innerHTML = `<div class="card"><p class="sub" style="margin:0;">Aucune recette compatible avec tes allergies ou filtres actuels.</p></div>`;
+    return;
+  }
+
+  if (state.swipeIndex < 0) state.swipeIndex = 0;
+  if (state.swipeIndex >= list.length) {
+    container.innerHTML = `
+      <div class="card" style="text-align:center; padding:24px;">
+        <div style="font-size:2.4rem; margin-bottom:8px;">🎉</div>
+        <h2>Tu as fait le tour !</h2>
+        <p class="sub">Reviens au début ou consulte ta liste de courses.</p>
+        <button class="btn btn-full" type="button" onclick="switchTab('sec-shop')">Voir ma liste de courses</button>
+        <button class="btn btn-outline btn-full" type="button" onclick="state.swipeIndex=0; saveState(); renderSwipe();">Revoir les recettes</button>
+      </div>`;
+    return;
+  }
+
+  const r = list[state.swipeIndex];
+  const isFav = state.favorites.includes(r.id);
+  const mult = getStoreMultiplier();
+  const estPrice = (r.price || 0) * mult;
+  const heroImgHtml = r.image
+    ? `<img class="recipe-hero-img" src="${escapeAttr(r.image)}" alt="${escapeAttr(r.title)}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='none';"><div class="recipe-hero-overlay"></div>`
+    : "";
+
+  container.innerHTML = `
+    <div class="recipe-card">
+      <div class="recipe-hero" style="background: linear-gradient(135deg, ${r.color || "#FF6B4A"}, #1F2937);">
+        <div class="recipe-emoji">${r.emoji || "🍽️"}</div>
+        ${heroImgHtml}
+        <div class="recipe-meta-top">
+          <span class="pill">⏱️ ${r.time || 20} min</span>
+          <span class="pill">💶 ~${estPrice.toFixed(2)} € / pers.</span>
+        </div>
+        <button class="fav-btn ${isFav ? "is-fav" : ""}" type="button" onclick="toggleFavorite(${r.id})" title="Sauvegarder">${isFav ? "❤️" : "🤍"}</button>
+      </div>
+      <div class="recipe-body">
+        <div class="recipe-title">${r.title}</div>
+        <div class="badge-row">
+          ${r.fridgeMatches > 0 ? `<span class="fridge-match">🧊 ${r.fridgeMatches} ingrédient(s) déjà chez toi</span>` : ""}
+          ${r.isRare ? `<span class="rare-badge">⏳ De temps en temps (${r.rareReason})</span>` : ""}
+        </div>
+        <div class="ing-list">
+          ${(r.ingredients || []).map(ing => {
+            const hasIt = state.fridge.includes(String(ing).toLowerCase());
+            return `<span class="ing-tag ${hasIt ? "in-fridge" : ""}">${hasIt ? "✓ " : ""}${ing}</span>`;
+          }).join("")}
+        </div>
+        ${r.course === "plat" ? `
+          <div class="batch-toggle">
+            <span>🍱 <strong>Mode Batch Cooking</strong> (doubler pour demain)</span>
+            <input type="checkbox" ${tempBatch ? "checked" : ""} onchange="tempBatch=this.checked" style="width:18px; height:18px;">
+          </div>` : ""}
+        <div class="swipe-actions">
+          <div class="nav-swipe-group">
+            <button class="btn-prev" type="button" ${state.swipeIndex === 0 ? "disabled" : ""} onclick="state.swipeIndex=Math.max(0, state.swipeIndex-1); tempBatch=false; saveState(); renderSwipe();" title="Recette précédente">←</button>
+            <button class="btn-pass" type="button" onclick="handleSwipe(false)">Suivant →</button>
+          </div>
+          <button class="btn-like" type="button" onclick="handleSwipe(true)">${isFav ? "❤️ Enregistrée" : "♥ J'aime"}</button>
+        </div>
+      </div>
+    </div>`;
+}
+
 loadState();
 setMode(state.mode);
 document.getElementById("groupCountVal").textContent = state.groupCount;
+renderCookTogetherUI();
 renderFridgeAndFilters();
 renderStores();
 renderLoyaltyUI();
