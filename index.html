@@ -425,11 +425,11 @@
         <div class="plan-opt-row" id="planDessertOpts">
           <span style="font-weight:600;">Desserts :</span>
           <div style="display:flex; gap:6px; align-items:center;">
-            <select id="planDessertCount" style="width:auto; padding:6px 8px; font-size:0.82rem;">
-              <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
-            </select>
+            <input type="number" id="planDessertCount" min="1" max="30" value="1" style="width:62px; padding:6px 8px; font-size:0.82rem; text-align:center;">
             <select id="planDessertMode" style="width:auto; padding:6px 8px; font-size:0.82rem;">
-              <option value="day">/ jour</option><option value="meal">/ repas</option>
+              <option value="day">/ jour</option>
+              <option value="meal">/ repas</option>
+              <option value="period">au total (période)</option>
             </select>
           </div>
         </div>
@@ -1045,22 +1045,40 @@ function generateMealPlan() {
   const days = Math.max(1, Math.min(31, parseInt(document.getElementById("planCustomDays").value) || 7));
   const includeBoth = document.getElementById("planIncludeBoth").checked;
   const includeDesserts = document.getElementById("planIncludeDesserts").checked;
-  const dessertCount = Math.max(1, Math.min(5, parseInt(document.getElementById("planDessertCount").value) || 1));
+  const dessertCount = Math.max(1, Math.min(30, parseInt(document.getElementById("planDessertCount").value) || 1));
   const dessertMode = document.getElementById("planDessertMode").value;
   const plats = state.recipes.filter(r => r.course === "plat");
   const desserts = state.recipes.filter(r => r.course === "dessert");
   const plan = [];
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  // Si mode "au total (période)", on choisit les jours qui auront un dessert (répartis sur la période)
+  const periodDessertDays = [];
+  if (includeDesserts && dessertMode === "period" && desserts.length) {
+    const dayIndices = Array.from({ length: days }, (_, i) => i);
+    for (let i = dayIndices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [dayIndices[i], dayIndices[j]] = [dayIndices[j], dayIndices[i]];
+    }
+    for (let k = 0; k < dessertCount; k++) {
+      periodDessertDays.push(dayIndices[k % days]);
+    }
+  }
+
   for (let d = 1; d <= days; d++) {
     const slots = [];
-    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const dayDessertsCount = periodDessertDays.filter(idx => idx === d - 1).length;
     if (includeBoth) {
       if (plats.length) slots.push({ label: "Midi", recipeId: pick(plats).id });
       if (includeDesserts && dessertMode === "meal" && desserts.length) for (let k = 0; k < dessertCount; k++) slots.push({ label: "Dessert midi", recipeId: pick(desserts).id });
       if (plats.length) slots.push({ label: "Soir", recipeId: pick(plats).id });
-      if (includeDesserts && desserts.length) for (let k = 0; k < dessertCount; k++) slots.push({ label: dessertMode === "meal" ? "Dessert soir" : "Dessert", recipeId: pick(desserts).id });
+      if (includeDesserts && dessertMode === "meal" && desserts.length) for (let k = 0; k < dessertCount; k++) slots.push({ label: "Dessert soir", recipeId: pick(desserts).id });
+      if (includeDesserts && dessertMode === "day" && desserts.length) for (let k = 0; k < dessertCount; k++) slots.push({ label: "Dessert", recipeId: pick(desserts).id });
+      if (includeDesserts && dessertMode === "period" && desserts.length) for (let k = 0; k < dayDessertsCount; k++) slots.push({ label: "Dessert", recipeId: pick(desserts).id });
     } else {
       if (plats.length) slots.push({ label: "Plat", recipeId: pick(plats).id });
-      if (includeDesserts && desserts.length) for (let k = 0; k < dessertCount; k++) slots.push({ label: "Dessert", recipeId: pick(desserts).id });
+      if (includeDesserts && dessertMode !== "period" && desserts.length) for (let k = 0; k < dessertCount; k++) slots.push({ label: "Dessert", recipeId: pick(desserts).id });
+      if (includeDesserts && dessertMode === "period" && desserts.length) for (let k = 0; k < dayDessertsCount; k++) slots.push({ label: "Dessert", recipeId: pick(desserts).id });
     }
     plan.push({ day: d, slots });
   }
