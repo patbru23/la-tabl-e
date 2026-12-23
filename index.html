@@ -220,8 +220,8 @@
   .recipe-emoji { font-size: 4.2rem; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.25)); z-index: 0; }
   .recipe-meta-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; z-index: 3; }
   .pill { background: rgba(0,0,0,0.62); backdrop-filter: blur(4px); color: #fff; padding: 5px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
-  .course-tag-hero { position: absolute; bottom: 12px; left: 12px; background: rgba(255,255,255,0.95); color: #1F2937; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800; z-index: 3; }
-  .fav-btn { position: absolute; bottom: 12px; right: 12px; background: #fff; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 1.2rem; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 3; display: flex; align-items: center; justify-content: center; }
+  .fav-btn { position: absolute; bottom: 12px; right: 12px; background: #fff; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 1.2rem; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 3; display: flex; align-items: center; justify-content: center; transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
+  .fav-btn.is-fav { background: #FFF0F3; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.28), 0 4px 12px rgba(239, 68, 68, 0.35); transform: scale(1.12); }
   .recipe-body { padding: 16px; }
   .recipe-title { font-size: 1.22rem; font-weight: 800; margin-bottom: 6px; }
   .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -623,7 +623,10 @@ let state = {
   selectedStores: ["intermarche"],
   loyaltyOpen: false,
   loyaltyCard: "",
-  loyaltyDiscount: 0
+  loyaltyDiscount: 0,
+  ownedIngredients: {},
+  manualIngs: [],
+  generatedPlan: []
 };
 let editingRecipeId = null;
 let tempBatch = false;
@@ -634,6 +637,9 @@ function loadState() {
     if (saved) {
       const parsed = JSON.parse(saved);
       state = { ...state, ...parsed };
+      if (!state.ownedIngredients || typeof state.ownedIngredients !== "object") state.ownedIngredients = {};
+      if (!Array.isArray(state.manualIngs)) state.manualIngs = [];
+      if (!Array.isArray(state.generatedPlan)) state.generatedPlan = [];
       if (!Array.isArray(state.recipes) || state.recipes.length === 0) state.recipes = [...DEFAULT_RECIPES];
       else {
         const priceMap = new Map(DEFAULT_RECIPES.map(r => [r.id, r.price]));
@@ -876,7 +882,7 @@ function renderSwipe() {
         ${r.image ? `<img class="recipe-hero-img" src="${r.image}" alt="${escapeAttr(r.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='none';"><div class="recipe-hero-overlay"></div>` : ""}
         <div class="recipe-meta-top"><span class="pill">⏱️ ${r.time} min</span><span class="pill">💶 ~${r.price.toFixed(2)} €/pers.</span></div>
         <span class="course-tag-hero">${r.course === "dessert" ? "🍰 Dessert" : "🥘 Plat"}</span>
-        <button class="fav-btn" type="button" onclick="toggleFavorite(${r.id})">${isFav ? "❤️" : "🤍"}</button>
+        <button class="fav-btn ${isFav ? "is-fav" : ""}" type="button" onclick="toggleFavorite(${r.id})" title="${isFav ? "Retirer des favoris" : "Ajouter aux favoris"}">${isFav ? "❤️" : "🤍"}</button>
       </div>
       <div class="recipe-body">
         <div class="recipe-title">${r.title} ${isOver ? `<span class="overbudget-pill">Hors budget</span>` : ""}</div>
@@ -884,8 +890,8 @@ function renderSwipe() {
         <div class="ing-list">${r.ingredients.map(i => `<span class="ing-tag ${state.fridge.includes(i.toLowerCase()) ? 'in-fridge' : ''}">${i}</span>`).join("")}</div>
         ${r.course === "plat" ? `<div class="batch-toggle"><span>🍱 Batch Cooking (doubler)</span><input type="checkbox" ${tempBatch ? "checked" : ""} onchange="tempBatch=this.checked" style="width:18px;height:18px;"></div>` : ""}
         <div class="swipe-actions">
-          <button class="btn-pass" type="button" onclick="handleSwipe(false)">✕ Passer</button>
-          <button class="btn-like" type="button" onclick="handleSwipe(true)">♥ J'aime</button>
+          <button class="btn-pass" type="button" onclick="handleSwipe(false)">Suivant →</button>
+          <button class="btn-like" type="button" onclick="handleSwipe(true)">${isFav ? "❤️ Enregistrée" : "♥ J'aime"}</button>
         </div>
       </div>
     </div>`;
@@ -893,13 +899,18 @@ function renderSwipe() {
 function handleSwipe(liked) {
   const list = getFilteredRecipes(); const r = list[state.swipeIndex]; const n = getPeopleCount();
   if (liked && r) {
-    if (n === 1) { addSelectedMeal(r.id, r.course === "plat" ? tempBatch : false); showToast(`"${r.title}" ajouté !`); }
+    // Enregistre la recette dans les favoris pour mettre le petit cœur en surbrillance
+    if (!state.favorites.includes(r.id)) state.favorites.push(r.id);
+    if (n === 1) { addSelectedMeal(r.id, r.course === "plat" ? tempBatch : false); showToast(`❤️ "${r.title}" enregistrée et ajoutée au menu !`); }
     else {
       if (!state.votes[r.id]) state.votes[r.id] = [];
       if (!state.votes[r.id].includes(state.currentVoter)) state.votes[r.id].push(state.currentVoter);
-      if (state.votes[r.id].length >= n) { addSelectedMeal(r.id, r.course === "plat" ? tempBatch : false); showToast(`✨ Match : "${r.title}" !`); }
-      else showToast(`Vote enregistré pour Personne ${state.currentVoter}`);
+      if (state.votes[r.id].length >= n) { addSelectedMeal(r.id, r.course === "plat" ? tempBatch : false); showToast(`✨ Match : "${r.title}" enregistrée !`); }
+      else showToast(`❤️ Vote enregistré pour Personne ${state.currentVoter}`);
     }
+    tempBatch = false;
+    saveState(); renderSwipe(); renderFavorites(); renderShopping();
+    return;
   }
   tempBatch = false; state.swipeIndex++; saveState(); renderSwipe(); renderShopping();
 }
